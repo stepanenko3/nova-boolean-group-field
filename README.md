@@ -20,8 +20,9 @@ Extended BooleanGroup Field for Laravel Nova
 
 ## Requirements
 
-- `php: >=8.0`
-- `laravel/nova: ^4.0`
+- `php: ^8.2`
+- `laravel/framework: ^12.0|^13.0`
+- `laravel/nova: ^5.0`
 
 ## Installation
 
@@ -62,7 +63,19 @@ BooleanGroup::make('Permissions', 'permissions')
 
 BooleanGroup::make('Permissions', 'permissions')
     ->hideTrueValues(),
+
+// Options can depend on other fields; they are shown in the order you give them
+// (groups too), and numeric keys such as IDs work.
+BooleanGroup::make('Variant', 'variant')
+    ->dependsOn(['product'], function (BooleanGroup $field, NovaRequest $request, FormData $formData) {
+        $field->options(
+            ProductVariant::where('product_id', $formData->product)->orderByDesc('year')->pluck('name', 'id'),
+        );
+    }),
 ```
+
+Cast the attribute to an array on the model (`'permissions' => 'array'`): the value is stored as
+`{"name": true|false, ...}`.
 
 ## Screenshots
 

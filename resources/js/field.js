@@ -1,7 +1,7 @@
-import IndexField from './components/IndexField'
-import DetailField from './components/DetailField'
-import FormField from './components/FormField'
-import FilterField from './components/FilterField'
+import IndexField from './components/IndexField.vue'
+import DetailField from './components/DetailField.vue'
+import FormField from './components/FormField.vue'
+import FilterField from './components/FilterField.vue'
 
 Nova.booting((app, store) => {
     app.component('index-nova-boolean-group-field', IndexField)
