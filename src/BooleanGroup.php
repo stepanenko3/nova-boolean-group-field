@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Support\Arr;
 use Laravel\Nova\Contracts\FilterableField;
 use Laravel\Nova\Fields\Field;
+use Laravel\Nova\Fields\SupportsDependentFields;
 use Laravel\Nova\Fields\FieldFilterable;
 use Laravel\Nova\Fields\Filters\BooleanGroupFilter;
 use Laravel\Nova\Fields\Filters\Filter;
@@ -16,6 +17,7 @@ class BooleanGroup extends Field implements FilterableField
 {
     // dependsOn() comes from Nova's Field itself.
     use FieldFilterable;
+    use SupportsDependentFields;
 
     /**
      * The field's component.

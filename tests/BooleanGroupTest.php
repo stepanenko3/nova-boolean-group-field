@@ -104,4 +104,14 @@ class BooleanGroupTest extends TestCase
         $this->assertInstanceOf(BooleanGroupFilter::class, $field->resolveFilter(NovaRequest::create('/')));
         $this->assertSame([['label' => 'Blue', 'value' => '15']], $field->serializeForFilter()['options']->all());
     }
+
+    #[Test]
+    public function it_supports_dependent_fields(): void
+    {
+        // Nova 5's Field has no dependsOn(): the field must use SupportsDependentFields.
+        $field = BooleanGroup::make('Variant')->dependsOn('type', fn () => null);
+
+        $this->assertInstanceOf(BooleanGroup::class, $field);
+        $this->assertCount(1, $field->fieldDependencies);
+    }
 }
