@@ -2,17 +2,20 @@
 
 namespace Stepanenko3\NovaBooleanGroup;
 
+use Closure;
 use Illuminate\Support\Arr;
 use Laravel\Nova\Contracts\FilterableField;
 use Laravel\Nova\Fields\Field;
+use Laravel\Nova\Fields\SupportsDependentFields;
 use Laravel\Nova\Fields\FieldFilterable;
 use Laravel\Nova\Fields\Filters\BooleanGroupFilter;
-use Laravel\Nova\Fields\SupportsDependentFields;
+use Laravel\Nova\Fields\Filters\Filter;
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Laravel\Nova\Nova;
 
 class BooleanGroup extends Field implements FilterableField
 {
+    // dependsOn() comes from Nova's Field itself.
     use FieldFilterable;
     use SupportsDependentFields;
 
@@ -35,7 +38,7 @@ class BooleanGroup extends Field implements FilterableField
      *
      * @var array
      */
-    public $options;
+    public $options = [];
 
     /**
      * Determine false values should be hidden.
@@ -54,29 +57,30 @@ class BooleanGroup extends Field implements FilterableField
     /**
      * Set the options for the field.
      *
-     * @param array|\Closure():(array|\Illuminate\Support\Collection)|\Illuminate\Support\Collection $options
+     * @param array|Closure():(array|\Illuminate\Support\Collection)|\Illuminate\Support\Collection $options
      *
      * @return $this
      */
-    public function options(mixed $options): self
+    public function options(mixed $options): static
     {
-        if (is_callable($options)) {
+        // Only a Closure is called: a callable array or string (['Foo', 'bar'], 'date') is a list of options.
+        if ($options instanceof Closure) {
             $options = $options();
         }
 
-        $this->options = with(
-            value: collect($options),
-            callback: fn ($options) => $options
-                ->dot()
-                ->map(
-                    fn ($label, $name) => $options->isAssoc()
-                        ? ['label' => $label, 'name' => $name]
-                        : ['label' => $label, 'name' => $label],
-                )
-                ->values()
-                ->undot()
-                ->all(),
-        );
+        $options = collect($options);
+        $isAssoc = Arr::isAssoc($options->all());
+
+        // Nested arrays become groups ("2019.march"); the order is kept as given (#3).
+        // Names are strings so that numeric keys (IDs, years) work in the browser.
+        $this->options = $options
+            ->dot()
+            ->map(fn ($label, $name) => [
+                'label' => $label,
+                'name' => (string) ($isAssoc ? $name : $label),
+            ])
+            ->values()
+            ->all();
 
         return $this;
     }
@@ -86,7 +90,7 @@ class BooleanGroup extends Field implements FilterableField
      *
      * @return $this
      */
-    public function hideFalseValues()
+    public function hideFalseValues(): static
     {
         $this->hideTrueValues = false;
         $this->hideFalseValues = true;
@@ -99,7 +103,7 @@ class BooleanGroup extends Field implements FilterableField
      *
      * @return $this
      */
-    public function hideTrueValues()
+    public function hideTrueValues(): static
     {
         $this->hideTrueValues = true;
         $this->hideFalseValues = false;
@@ -110,11 +114,9 @@ class BooleanGroup extends Field implements FilterableField
     /**
      * Set the text to be used when there are no booleans to show.
      *
-     * @param string $text
-     *
      * @return $this
      */
-    public function noValueText($text)
+    public function noValueText(string $text): static
     {
         $this->noValueText = $text;
 
@@ -123,18 +125,14 @@ class BooleanGroup extends Field implements FilterableField
 
     /**
      * Prepare the field for JSON serialization.
-     *
-     * @return array
      */
-    public function serializeForFilter()
+    public function serializeForFilter(): array
     {
         return transform($this->jsonSerialize(), function ($field) {
-            $field['options'] = collect($field['options'])->transform(function ($option) {
-                return [
-                    'label' => $option['label'],
-                    'value' => $option['name'],
-                ];
-            });
+            $field['options'] = collect($field['options'])->transform(fn ($option) => [
+                'label' => $option['label'],
+                'value' => $option['name'],
+            ]);
 
             return Arr::only($field, ['uniqueKey', 'options']);
         });
@@ -165,16 +163,17 @@ class BooleanGroup extends Field implements FilterableField
     protected function fillAttributeFromRequest(NovaRequest $request, $requestAttribute, $model, $attribute): void
     {
         if ($request->exists($requestAttribute)) {
-            $model->{$attribute} = json_decode($request[$requestAttribute], true);
+            $value = $request[$requestAttribute];
+
+            // The form sends JSON; an API client may send the array itself.
+            $model->{$attribute} = is_string($value) ? json_decode($value, true) : $value;
         }
     }
 
     /**
      * Make the field filter.
-     *
-     * @return \Laravel\Nova\Fields\Filters\Filter
      */
-    protected function makeFilter(NovaRequest $request)
+    protected function makeFilter(NovaRequest $request): Filter
     {
         return new BooleanGroupFilter($this);
     }
@@ -182,7 +181,7 @@ class BooleanGroup extends Field implements FilterableField
     /**
      * Define the default filterable callback.
      *
-     * @return callable(\Laravel\Nova\Http\Requests\NovaRequest, \Illuminate\Database\Eloquent\Builder, mixed, string):void
+     * @return callable(NovaRequest, \Illuminate\Database\Eloquent\Builder, mixed, string):void
      */
     protected function defaultFilterableCallback()
     {

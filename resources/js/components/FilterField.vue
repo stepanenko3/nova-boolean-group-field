@@ -4,18 +4,16 @@
 
         <template #filter>
             <div class="space-y-2">
-                <button type="button">
-                    <IconBooleanOption
-                        :dusk="`${field.uniqueKey}-filter-${option.value}-option`"
-                        :resource-name="resourceName"
-                        :key="option.value"
-                        v-for="option in field.options"
-                        :filter="filter"
-                        :option="option"
-                        @change="handleChange"
-                        label="label"
-                    />
-                </button>
+                <IconBooleanOption
+                    v-for="option in field.options"
+                    :key="option.value"
+                    :dusk="`${field.uniqueKey}-filter-${option.value}-option`"
+                    :resource-name="resourceName"
+                    :filter="filter"
+                    :option="option"
+                    label="label"
+                    @change="handleChange"
+                />
             </div>
         </template>
     </FilterContainer>

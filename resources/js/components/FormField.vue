@@ -6,29 +6,36 @@
         :show-help-text="showHelpText"
     >
         <template #field>
-            <DefaultButton @click="toggleAll" class="mb-5">
-                {{ __('Toggle All') }}
-            </DefaultButton>
+            <Button
+                v-if="!currentlyIsReadonly && value.length > 0"
+                class="mb-5"
+                variant="outline"
+                :label="__('Toggle All')"
+                @click.prevent.stop="toggleGroup(value)"
+            />
 
             <div class="grid md:grid-cols-12 gap-4">
                 <div
+                    v-for="group in groups"
+                    :key="group.key"
                     class="md:col-span-4 space-y-2"
-                    v-for="(group, key) in groups"
                 >
-                    <h3 class="uppercase tracking-wide cursor-pointer font-bold text-xs" @click="() => toggleGroup(group)">
-                        {{ key || "Main" }}
+                    <h3
+                        class="uppercase tracking-wide cursor-pointer font-bold text-xs"
+                        @click="toggleGroup(group.options)"
+                    >
+                        {{ group.key || __("Main") }}
                     </h3>
 
-                    <CheckboxWithLabel
-                        v-for="option in group"
+                    <Checkbox
+                        v-for="option in group.options"
                         :key="option.name"
-                        :name="option.name"
-                        :checked="option.checked"
-                        @input="toggle(option, $event.target.checked)"
+                        :model-value="option.checked"
+                        :label="option.label"
                         :disabled="currentlyIsReadonly"
-                    >
-                        <span>{{ option.label }}</span>
-                    </CheckboxWithLabel>
+                        :dusk="`${currentField.attribute}-${option.name}`"
+                        @change="toggle(option, $event)"
+                    />
                 </div>
             </div>
         </template>
@@ -36,74 +43,54 @@
 </template>
 
 <script>
-import fromPairs from "lodash/fromPairs";
-import map from "lodash/map";
-import merge from "lodash/merge";
-import groupBy from "lodash/groupBy";
-import find from "lodash/find";
-
 import { DependentFormField, HandlesValidationErrors } from "laravel-nova";
+import { Button, Checkbox } from "laravel-nova-ui";
+import { groupOptions, optionsWithState, parseValue } from "../support/options.js";
 
 export default {
+    components: { Button, Checkbox },
+
     mixins: [HandlesValidationErrors, DependentFormField],
 
     data: () => ({
-        value: {},
+        value: [],
     }),
+
+    watch: {
+        // dependsOn() can replace the options (#4): rebuild the checkboxes whenever the synced
+        // field changes, whatever hook the Nova version calls after a sync.
+        "currentField.options": {
+            handler() {
+                this.setInitialValue();
+            },
+            deep: true,
+        },
+    },
 
     methods: {
         setInitialValue() {
-            let values = merge(
-                this.currentField.value || {},
-                this.finalPayload
-            );
+            // What the user already toggled wins over the stored value; nothing is written back into the field.
+            const values = { ...parseValue(this.currentField.value), ...this.finalPayload };
 
-            this.value = map(this.currentField.options, (o) => {
-                return {
-                    name: o.name,
-                    label: o.label,
-                    checked: values[o.name] || false,
-                };
-            });
+            this.value = optionsWithState(this.currentField.options, values);
         },
 
         fill(formData) {
-            this.fillIfVisible(
-                formData,
-                this.field.attribute,
-                JSON.stringify(this.finalPayload)
-            );
+            this.fillIfVisible(formData, this.attributeName, JSON.stringify(this.finalPayload));
         },
 
-        toggle(option, checked = true) {
-            const firstOption = find(this.value, (o) => o.name === option.name);
-            firstOption.checked = checked;
+        toggle(option, checked) {
+            option.checked = Boolean(checked);
 
-            if (this.field) {
-                this.emitFieldValueChange(
-                    this.field.attribute,
-                    JSON.stringify(this.finalPayload)
-                );
-            }
+            this.emitFieldValueChange(this.attributeName, JSON.stringify(this.finalPayload));
         },
 
-        toggleAll(e) {
-            e.preventDefault();
-            e.stopPropagation();
+        toggleGroup(options) {
+            const check = options.some((option) => !option.checked);
 
-            this.toggleGroup(this.value);
-        },
+            options.forEach((option) => (option.checked = check));
 
-        toggleGroup(group) {
-            const values = Object.values(group);
-            const checkedCount = values.filter(o => o.checked).length;
-            const totalCount = values.length;
-
-            if (checkedCount < totalCount) {
-                values.map(o => this.toggle(o, true));
-            } else if (checkedCount > 0 && checkedCount === totalCount) {
-                values.map(o => this.toggle(o, false))
-            }
+            this.emitFieldValueChange(this.attributeName, JSON.stringify(this.finalPayload));
         },
 
         onSyncedField() {
@@ -112,14 +99,16 @@ export default {
     },
 
     computed: {
+        attributeName() {
+            return this.fieldAttribute ?? this.currentField.attribute;
+        },
+
         finalPayload() {
-            return fromPairs(map(this.value, (o) => [o.name, o.checked]));
+            return Object.fromEntries(this.value.map((option) => [option.name, option.checked]));
         },
 
         groups() {
-            return groupBy(this.value, function (item) {
-                return item.name.split(".").slice(0, -1).join(".");
-            });
+            return groupOptions(this.value);
         },
     },
 };
