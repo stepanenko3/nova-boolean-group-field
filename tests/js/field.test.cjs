@@ -51,8 +51,8 @@ async function mount(name, props) {
     app.component("DefaultField", { props: ["field", "errors", "fullWidthContent", "showHelpText"], template: "<div><slot name='field' /></div>" });
     app.component("PanelItem", { props: ["index", "field"], template: "<div><slot name='value' /></div>" });
     app.component("IconBoolean", { props: ["value"], template: "<i :data-value='String(value)'></i>" });
+    // Nova 5's globals only (no DropdownTrigger there): a missing one fails as an unresolved component.
     app.component("Dropdown", { template: "<div><slot /><slot name='menu' /></div>" });
-    app.component("DropdownTrigger", { props: ["showArrow"], template: "<div><slot /></div>" });
     app.component("DropdownMenu", { props: ["width"], template: "<div><slot /></div>" });
     app.config.globalProperties.__ = (s) => s;
     app.config.warnHandler = (msg) => problems.push(msg);

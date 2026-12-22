@@ -1,5 +1,10 @@
 # Release Notes
 
+## 2.0.1
+
+- Fixed: the index "View" link used `DropdownTrigger`, which Nova 5 does not have (an unknown element; Vue warns in
+  development). It is a `Button variant="link"` now, as in Nova 5's own BooleanGroup field.
+
 ## 2.0.0 (unreleased)
 
 - Requires PHP 8.2+, Laravel 12 or 13 and Nova 5.
