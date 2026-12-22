@@ -9,6 +9,7 @@ use Laravel\Nova\Http\Requests\NovaRequest;
 use Laravel\Nova\Nova;
 use PHPUnit\Framework\Attributes\Test;
 use Stepanenko3\NovaBooleanGroup\BooleanGroup;
+use stdClass;
 
 class BooleanGroupTest extends TestCase
 {
@@ -88,7 +89,7 @@ class BooleanGroupTest extends TestCase
     {
         $field = BooleanGroup::make('Variant')->options(['15' => 'Blue']);
 
-        $model = new \stdClass();
+        $model = new stdClass();
         $field->fill(NovaRequest::create('/', 'POST', ['variant' => '{"15":true}']), $model);
         $this->assertSame([15 => true], $model->variant);
 
