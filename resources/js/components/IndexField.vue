@@ -1,12 +1,8 @@
 <template>
     <div :class="`text-${field.textAlign}`">
         <Dropdown>
-            <DropdownTrigger
-                class="text-gray-500 inline-flex items-center cursor-pointer"
-                :show-arrow="false"
-            >
-                <span class="link-default font-bold">{{ __("View") }}</span>
-            </DropdownTrigger>
+            <!-- Nova 5 has no DropdownTrigger: its own BooleanGroup index field uses a link Button. -->
+            <Button variant="link">{{ __("View") }}</Button>
 
             <template #menu>
                 <DropdownMenu width="auto">
@@ -29,9 +25,12 @@
 </template>
 
 <script>
+import { Button } from "laravel-nova-ui";
 import { visibleOptions } from "../support/options.js";
 
 export default {
+    components: { Button },
+
     props: ["resourceName", "field"],
 
     computed: {
